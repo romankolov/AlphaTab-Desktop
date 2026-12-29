@@ -72,15 +72,14 @@ jobs:
           tail -n 200 gradle-test.log
           if [ $code -ne 0 ]; then
             echo "::error::TEST FAILURE excerpt:"
-            { grep -E -A 30 ' FAILED$' gradle-test.log | head -120;
-              echo '--- patterns ---';
-              grep -E 'What went wrong|AssertionError|Caused by:' gradle-test.log | head -40;
-              echo '--- log tail ---';
-              tail -n 60 gradle-test.log; } | while IFS= read -r line; do echo "::error::$line"; done
             for f in $(find . -path '*/test-results/test/*.xml' 2>/dev/null | sort); do
               echo "::error::TESTREPORT $f"
-              sed -nE 's/.*<failure[^>]*message="([^"]*)".*/FAILMSG: \1/p; /<failure/,/<\/failure>/p; /<error/,/<\/error>/p' "$f" | head -80 | while IFS= read -r line; do echo "::error::$line"; done
+              sed -nE 's/.*<failure[^>]*message="([^"]*)".*/FAILMSG: \1/p; s/.*<error[^>]*message="([^"]*)".*/ERRMSG: \1/p; /<failure/,/<\/failure>/p; /<error/,/<\/error>/p' "$f" | head -45 | while IFS= read -r line; do echo "::error::$line"; done
             done
+            { echo '--- patterns ---';
+              grep -E 'What went wrong|AssertionError|Caused by:' gradle-test.log | head -25;
+              echo '--- log tail ---';
+              tail -n 40 gradle-test.log; } | while IFS= read -r line; do echo "::error::$line"; done
             exit $code
           fi
 

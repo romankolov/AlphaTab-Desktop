@@ -30,12 +30,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.coroutines.CoroutineContext
 import javax.swing.SwingUtilities
 import java.io.File
 import java.io.InputStream
@@ -47,9 +49,9 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * It mirrors `AndroidPlatformFacade`: worker renderer and players on their own threads,
  * replies posted to the UI thread. On desktop the UI thread is the Swing EDT behind
- * `Dispatchers.Main` of Compose Desktop; without a Swing main dispatcher (a headless JVM
- * using the engine without a window) a dedicated single thread stands in for it, so the
- * engine runs there too.
+ * `Dispatchers.Main` of Compose Desktop; where no Main dispatcher module is on the classpath
+ * (a headless JVM using the engine without a window) an EDT dispatcher of our own stands in,
+ * and only where Swing itself is unavailable a dedicated single thread does.
  */
 internal class DesktopPlatformFacade<TSettings> : IPlatformFacade<TSettings> {
     private val _scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -74,13 +76,15 @@ internal class DesktopPlatformFacade<TSettings> : IPlatformFacade<TSettings> {
     private val _mainThread = AtomicReference<Thread?>(null)
 
     init {
-        val main = try {
-            Dispatchers.Main
-        } catch (_: Throwable) {
-            null
-        }
+        val main = probeMainDispatcher()
         if (main != null) {
             _mainDispatcher = main
+            _isSwingMain = true
+        } else if (isSwingAvailable()) {
+            // No Main dispatcher module (kotlinx-coroutines-swing) on the classpath:
+            // the placeholder Dispatchers.Main only fails when used, so dispatch to the
+            // Swing EDT directly, exactly like that module would.
+            _mainDispatcher = SwingMainDispatcher
             _isSwingMain = true
         } else {
             _mainDispatcher = Executors.newSingleThreadExecutor { runnable ->
@@ -92,6 +96,49 @@ internal class DesktopPlatformFacade<TSettings> : IPlatformFacade<TSettings> {
         if (!_isSwingMain) {
             _mainScope.launch { _mainThread.set(Thread.currentThread()) }
         }
+    }
+
+    /**
+     * The process-wide `Dispatchers.Main`, or null where no Main dispatcher module is on the
+     * classpath. Merely reading `Dispatchers.Main` never fails: the placeholder reported in
+     * that case only throws once a coroutine actually dispatches on it, so ask whether it
+     * would dispatch (which runs nothing, and so cannot deadlock on a UI thread).
+     */
+    private fun probeMainDispatcher(): CoroutineDispatcher? {
+        val candidate = try {
+            Dispatchers.Main
+        } catch (_: Throwable) {
+            return null
+        }
+        return try {
+            candidate.isDispatchNeeded(EmptyCoroutineContext)
+            candidate
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun isSwingAvailable(): Boolean = try {
+        SwingUtilities.isEventDispatchThread()
+        true
+    } catch (_: Throwable) {
+        false
+    }
+
+    /** A `Dispatchers.Main` backed by the Swing EDT, for classpaths without one. */
+    private object SwingMainDispatcher : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (SwingUtilities.isEventDispatchThread()) {
+                block.run()
+            } else {
+                SwingUtilities.invokeLater(block)
+            }
+        }
+
+        override fun isDispatchNeeded(context: CoroutineContext): Boolean =
+            !SwingUtilities.isEventDispatchThread()
+
+        override fun toString(): String = "SwingMainDispatcher"
     }
 
     override val resizeThrottle: Double
