@@ -26,7 +26,7 @@ kotlin {
     }
 }
 
-val hostOsName = System.getProperty("os.name").lowercase(java.util.Locale.ROOT)
+val hostOsName = System.getProperty("os.name").lowercase(Locale.ROOT)
 
 dependencies {
     // The library brings the alphaSkia natives of all three OSes; this app image is
