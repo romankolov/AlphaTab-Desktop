@@ -99,6 +99,15 @@ jobs:
           echo "::error::DEMO: app.log tail:"
           tail -n 20 app.log | while IFS= read -r line; do echo "::error::APPLOG $line"; done
 
+      - name: Fail if the demo score did not load
+        run: |
+          if grep -qE "Error AT[0-9]+|There are errors in the parsed alphaTex" app.log; then
+            echo "::error::DEMO: alphaTex load errors in app.log - refusing to commit error-screen media:"
+            grep -E "Error AT[0-9]+" app.log | head -10 | while IFS= read -r line; do echo "::error::TEX $line"; done
+            exit 1
+          fi
+          echo "::error::DEMO: no alphaTex errors in app.log"
+
       - name: Extract screenshots, contact sheet and GIF
         run: |
           mkdir -p docs frames

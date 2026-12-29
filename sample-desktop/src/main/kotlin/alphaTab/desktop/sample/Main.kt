@@ -190,7 +190,8 @@ private fun Sample(demo: Boolean) {
 
 // A small three-track rock groove (electric guitar, bass, drums) in alphaTex: quoted
 // metadata values, three `\track` sections, a 4-string bass tuning and a percussion
-// track by articulation numbers (36 kick, 38 snare, 42/46 hi-hats, 49 crash).
+// track by articulation numbers (36 kick, 38 snare, 42/46 hi-hats, 49 crash; bare
+// numbers under a :8 default duration, since `36.8` would read as fret 36, string 8).
 private val DEMO_TEX = """
     \title "Midnight Drive"
     \artist "The Compose Cats"
@@ -215,13 +216,13 @@ private val DEMO_TEX = """
     0.4.8 0.4.8 0.4.8 2.4.8 0.4.8 0.4.8 5.4.8 3.4.8 |
     3.4.8 3.4.8 3.4.8 5.4.8 3.4.8 3.4.8 7.4.8 5.4.8 |
     5.4.8 5.4.8 5.4.8 7.4.8 8.4.8 7.4.8 5.4.4
-    \track "Drums" \instrument "percussion"
-    49.4 (36 42).8 42.8 (38 42).8 42.8 (36 42).8 42.8 |
-    (36 42).8 42.8 (38 42).8 42.8 (36 42).8 38.8 (36 38).8 42.8 |
-    (36 42).8 42.8 (38 42).8 42.8 (36 42).8 42.8 (38 42).8 38.8 |
-    (36 42).8 42.8 (38 42).8 42.8 (36 42).8 42.8 (38 42).8 46.8 |
-    49.4 (36 42).8 42.8 (38 42).8 42.8 (36 42).8 42.8 |
-    (36 42).8 42.8 (38 42).8 42.8 (36 42).8 38.8 (36 38).8 42.8 |
-    (36 42).8 42.8 (38 42).8 42.8 (36 42).8 42.8 (38 42).8 38.8 |
-    (36 42).8 42.8 (38 42).8 42.8 (36 42).8 42.8 38.8 38.8
+    \track "Drums" \instrument "percussion" :8
+    (49 42) 42 (36 42) 42 (38 42) 42 (36 42) 42 |
+    (36 42) 42 (38 42) 42 (36 42) 38 (36 38) 42 |
+    (36 42) 42 (38 42) 42 (36 42) 42 (38 42) 38 |
+    (36 42) 42 (38 42) 42 (36 42) 42 (38 42) 46 |
+    (49 42) 42 (36 42) 42 (38 42) 42 (36 42) 42 |
+    (36 42) 42 (38 42) 42 (36 42) 38 (36 38) 42 |
+    (36 42) 42 (38 42) 42 (36 42) 42 (38 42) 38 |
+    (36 42) 42 (38 42) 42 (36 42) 42 38 38
 """.trimIndent()
