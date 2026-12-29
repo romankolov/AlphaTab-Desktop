@@ -47,10 +47,10 @@ jobs:
           # (informational; also emitted as annotations so they survive in the API).
           for a in alphaSkia alphaSkia-linux alphaSkia-windows alphaSkia-macos; do
             curl -sL -o "/tmp/$a.jar" "https://repo.maven.apache.org/maven2/net/alphatab/$a/4.1.157/$a-4.1.157.jar" || true
-            echo "::error::JARSIZE $a totalBytes=$(stat -c%s /tmp/$a.jar 2>/dev/null)"
+            echo "::error::JARSIZE $a totalBytes=$(stat -c%s /tmp/$a.jar 2>/dev/null || echo MISSING)"
             unzip -l "/tmp/$a.jar" 2>/dev/null | grep -E 'native/' | while IFS= read -r l; do
               echo "::error::JARFILE $a $l"
-            done
+            done || true
           done
 
       # The log excerpt also goes out as ::error:: annotations, which stay readable
