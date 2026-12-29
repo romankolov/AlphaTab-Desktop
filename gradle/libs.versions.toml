@@ -1,0 +1,31 @@
+[versions]
+# Kotlin 2.5.0 is the version alphaTab-core 1.10.0 itself is built with, so this
+# project must use at least this version to read its metadata.
+kotlin = "2.5.0"
+# Latest Compose Multiplatform release; compatible with the latest Kotlin.
+compose = "1.13.0"
+alphatab = "1.10.0"
+alphaskia = "4.1.157"
+kotlinx-coroutines = "1.11.0"
+junit = "4.13.2"
+
+[libraries]
+alphatab-core = { group = "net.alphatab", name = "alphaTab-core", version.ref = "alphatab" }
+alphaskia = { group = "net.alphatab", name = "alphaSkia", version.ref = "alphaskia" }
+alphaskia-linux = { group = "net.alphatab", name = "alphaSkia-linux", version.ref = "alphaskia" }
+alphaskia-windows = { group = "net.alphatab", name = "alphaSkia-windows", version.ref = "alphaskia" }
+alphaskia-macos = { group = "net.alphatab", name = "alphaSkia-macos", version.ref = "alphaskia" }
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+
+compose-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime" }
+compose-ui = { group = "org.jetbrains.compose.ui", name = "ui" }
+compose-ui-graphics = { group = "org.jetbrains.compose.ui", name = "ui-graphics" }
+compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation" }
+compose-material3 = { group = "org.jetbrains.compose.material3", name = "material3" }
+
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose = { id = "org.jetbrains.compose", version.ref = "compose" }
