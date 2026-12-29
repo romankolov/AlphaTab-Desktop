@@ -364,8 +364,8 @@ internal class DesktopBackingTrackSynthOutput(
         val line = _line ?: return
         try {
             val control = line.getControl(FloatControl.Type.MASTER_GAIN) as? FloatControl ?: return
-            val db = if (_masterVolume <= 0.0) control.minimum else 20.0 * log10(_masterVolume)
-            control.value = db.coerceIn(control.minimum, control.maximum)
+            val gainDb = if (_masterVolume <= 0.0) control.minimum else (20.0 * log10(_masterVolume)).toFloat()
+            control.value = gainDb.coerceIn(control.minimum, control.maximum)
         } catch (_: Exception) {
             // The line has no gain control; the volume stays logical only.
         }

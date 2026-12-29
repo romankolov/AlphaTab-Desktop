@@ -105,11 +105,16 @@ public object DesktopRenderImages : IRenderImageAdapter {
     }
 
     private fun toImageBitmap(image: AlphaSkiaImage): ImageBitmap {
-        val bitmap = ImageBitmap(image.width.toInt(), image.height.toInt(), ImageConfig.Argb8888)
+        val width = image.width.toInt()
+        val height = image.height.toInt()
         val pixels = image.readPixels()
-        if (pixels != null) {
-            bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(pixels.asByteArray()))
-        }
-        return bitmap
+            ?: // no pixels to show: an empty image of the right size
+            return ImageBitmap(width, height)
+        // alphaSkia renders into Skia's native premultiplied BGRA8888 (kN32 on the little
+        // endian desktop platforms), which is also Compose Desktop's native bitmap format,
+        // so the read-back bytes install into a Skia image verbatim.
+        val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL, ColorSpace.sRGB)
+        val skiaImage = org.jetbrains.skia.Image.makeRaster(info, pixels.asByteArray(), width * 4)
+        return skiaImage.toComposeImageBitmap()
     }
 }
