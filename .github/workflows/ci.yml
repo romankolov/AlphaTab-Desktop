@@ -13,9 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # NOTE: narrowed to ubuntu-latest while debugging the first run; the
-        # windows-latest and macos-latest entries return for the final verification.
-        os: [ubuntu-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
