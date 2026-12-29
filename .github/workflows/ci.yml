@@ -57,7 +57,9 @@ jobs:
           tail -n 200 gradle-compile.log
           if [ $code -ne 0 ]; then
             echo "::error::COMPILE FAILURE excerpt:"
-            grep -E '^e: |error:|What went wrong|Could not resolve|Could not download|FAILED|Caused by:' gradle-compile.log | head -100 | while IFS= read -r line; do echo "::error::$line"; done
+            { grep -E 'What went wrong|Could not|status code|429|404|timed out|Connect|FAILED|Caused by:|^e: ' gradle-compile.log | head -60;
+              echo '--- log tail ---';
+              tail -n 60 gradle-compile.log; } | while IFS= read -r line; do echo "::error::$line"; done
             exit $code
           fi
 
@@ -70,7 +72,9 @@ jobs:
           tail -n 200 gradle-test.log
           if [ $code -ne 0 ]; then
             echo "::error::TEST FAILURE excerpt:"
-            grep -E '^e: |FAILED|AssertionError|Exception|What went wrong|Caused by:' gradle-test.log | head -100 | while IFS= read -r line; do echo "::error::$line"; done
+            { grep -E 'What went wrong|Could not|status code|429|404|timed out|FAILED|AssertionError|Caused by:|^e: ' gradle-test.log | head -60;
+              echo '--- log tail ---';
+              tail -n 60 gradle-test.log; } | while IFS= read -r line; do echo "::error::$line"; done
             for f in $(find . -path '*/test-results/test/*.xml' 2>/dev/null | sort); do
               echo "::error::TESTREPORT $f"
               grep -oE '(message|type)="[^"]*"' "$f" | head -10 | while IFS= read -r line; do echo "::error::$line"; done
