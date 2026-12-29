@@ -1,12 +1,22 @@
 name: Demo recording
 
 # Runs the sample app (--demo) on a virtual display, records the screen, extracts
-# screenshots and an animated GIF, and commits them into docs/ on this branch.
-# The media is linked from the README. Manual trigger only (workflow_dispatch);
-# the bot commit carries [skip ci] and GITHUB_TOKEN pushes do not retrigger CI.
+# screenshots and an animated GIF, and commits them into docs/ on the branch it ran on.
+# The media is linked from the README. It runs manually (workflow_dispatch) and
+# automatically on pushes to main that touch the app or this workflow, so the README
+# media stays fresh; the bot commit carries [skip ci] and GITHUB_TOKEN pushes do not
+# retrigger workflows, so there is no loop.
+# NOTE: the arena branch below is temporary while the first recording is tuned; it is
+# removed again before that change merges.
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main, arena/5414f338-alphatab-desktop]
+    paths:
+      - '.github/workflows/demo.yml'
+      - 'sample-desktop/**'
+      - 'core-desktop/**'
 
 permissions:
   contents: write
@@ -37,7 +47,7 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb ffmpeg imagemagick xdotool
+          sudo apt-get install -y -qq xvfb ffmpeg imagemagick xdotool x11-utils
           echo "::error::DEMO: tools installed (ffmpeg $(ffmpeg -version 2>/dev/null | head -1))"
 
       - name: Start virtual display (1600x1000)
