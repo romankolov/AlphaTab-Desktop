@@ -39,6 +39,28 @@ fun ScoreScreen() {
 See `sample-desktop` for a runnable app (file open dialog, play/pause/stop, loop, zoom,
 layout-mode switch, status line).
 
+## Demo
+
+The sample app playing its built-in demo score ("Midnight Drive" — electric guitar, bass and
+drums, generated from alphaTex by alphaTab itself). Recorded headlessly in CI: the
+[demo workflow](.github/workflows/demo.yml) launches the sample under Xvfb with `--demo`,
+records the screen with ffmpeg while it plays the score and selects a playback range, and
+commits the media to `docs/`. Pushes to `main` that touch the app re-record it automatically.
+
+![Demo recording: the playback cursor sweeps across the score, then playback pauses with bars 3–4 selected](docs/demo.gif)
+
+A few seconds into playback (yellow beat/bar cursor):
+
+![Playing](docs/screenshot-playing-start.png)
+
+Further into the song:
+
+![Playing further](docs/screenshot-playing.png)
+
+Paused, with bars 3–4 selected as the playback range (blue):
+
+![Playback range selection](docs/screenshot-range.png)
+
 ## Building and running
 
 Requires JDK 17+.

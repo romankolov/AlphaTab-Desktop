@@ -108,9 +108,9 @@ jobs:
           fi
           echo "::error::DEMO: no alphaTex errors in app.log"
 
-      - name: Extract screenshots, contact sheet and GIF
+      - name: Extract screenshots and GIF
         run: |
-          mkdir -p docs frames
+          mkdir -p docs
           # Stills at fixed recording timestamps (tuned against the contact sheet:
           # content appears ~6s in, playback runs ~6-12s, range selection from ~12s).
           # The app window sits at (48,48) on the 1600x1000 screen and overflows the
