@@ -15,7 +15,7 @@ class DesktopRenderImagesTest {
         DesktopEnvironment.initialize()
 
         // 3x2 fully opaque pixels in the native pixel format alphaSkia renders into.
-        val pixels = UByteArray(3 * 2 * 4) { 255 }
+        val pixels = UByteArray(3 * 2 * 4) { 255u }
         val image = AlphaSkiaImage.fromPixels(3.0, 2.0, pixels)
         assertNotNull(image)
 
