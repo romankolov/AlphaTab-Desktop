@@ -164,8 +164,8 @@ class AlphaTabEngineSmokeTest {
         // alphaTex in the shape of alphaTab's own importer tests: metadata, then staff
         // notes as fret.string.duration, dotted notes and rests.
         val TEX = """
-            	itle "AlphaTab Desktop Smoke Test"
-            	empo 200
+            \title "AlphaTab Desktop Smoke Test"
+            \tempo 200
             .
             0.5.2 1.5.4 3.4.4 | 5.3.8 5.3.8 5.3.8 5.3.8 r.2
         """.trimIndent()
