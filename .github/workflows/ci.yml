@@ -72,13 +72,24 @@ jobs:
           tail -n 200 gradle-test.log
           if [ $code -ne 0 ]; then
             echo "::error::TEST FAILURE excerpt:"
-            { grep -E 'What went wrong|Could not|status code|429|404|timed out|FAILED|AssertionError|Caused by:|^e: ' gradle-test.log | head -60;
+            { grep -E -A 30 ' FAILED$' gradle-test.log | head -120;
+              echo '--- patterns ---';
+              grep -E 'What went wrong|AssertionError|Caused by:' gradle-test.log | head -40;
               echo '--- log tail ---';
               tail -n 60 gradle-test.log; } | while IFS= read -r line; do echo "::error::$line"; done
-            for f in $(find . -path '*/test-results/test/*.xml' 2>/dev/null | sort); do
-              echo "::error::TESTREPORT $f"
-              grep -oE '(message|type)="[^"]*"' "$f" | head -10 | while IFS= read -r line; do echo "::error::$line"; done
-            done
+            python3 - <<'PYEOF' 2>/dev/null | head -200 | while IFS= read -r line; do echo "::error::$line"; done
+            import glob, xml.etree.ElementTree as ET
+            for f in sorted(glob.glob("**/test-results/test/*.xml", recursive=True)):
+                try:
+                    root = ET.parse(f).getroot()
+                except Exception:
+                    continue
+                for tc in root.iter("testcase"):
+                    for fail in list(tc.iter("failure")) + list(tc.iter("error")):
+                        print(f"TESTREPORT {f} :: {tc.get('classname')}#{tc.get('name')}")
+                        print("MESSAGE:", (fail.get("message") or "")[:1500])
+                        print("TEXT:", (fail.text or "")[:3000])
+            PYEOF
             exit $code
           fi
 
