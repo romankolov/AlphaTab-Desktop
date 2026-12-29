@@ -91,10 +91,10 @@ private fun Sample(demo: Boolean) {
         if (demo) {
             delay(12_000)
             state.pause()
-            state.api.setPlaybackRange(PlaybackRange().apply {
+            state.api.playbackRange = PlaybackRange().apply {
                 startTick = 7680.0
                 endTick = 15360.0
-            })
+            }
         }
     }
 

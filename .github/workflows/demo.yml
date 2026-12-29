@@ -63,6 +63,11 @@ jobs:
           echo "::error::DEMO: app launch started (pid $(cat app.pid)), polling for its window"
           found=""
           for i in $(seq 1 90); do
+            if ! kill -0 "$(cat app.pid)" 2>/dev/null; then
+              echo "::error::DEMO: app process died during startup; app.log tail:"
+              tail -n 30 app.log | while IFS= read -r line; do echo "::error::APPLOG $line"; done
+              exit 1
+            fi
             if xdotool search --name "alphaTab Desktop" >/dev/null 2>&1; then
               found="yes"
               break
