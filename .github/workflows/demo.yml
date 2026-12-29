@@ -111,16 +111,19 @@ jobs:
       - name: Extract screenshots, contact sheet and GIF
         run: |
           mkdir -p docs frames
-          # Stills at fixed recording timestamps (tuned against the contact sheet).
-          ffmpeg -y -ss 4  -i demo.mkv -frames:v 1 -q:v 2 docs/screenshot-playing-start.png 2>/dev/null
-          ffmpeg -y -ss 10 -i demo.mkv -frames:v 1 -q:v 2 docs/screenshot-playing.png 2>/dev/null
-          ffmpeg -y -ss 20 -i demo.mkv -frames:v 1 -q:v 2 docs/screenshot-range.png 2>/dev/null
+          # Stills at fixed recording timestamps (tuned against the contact sheet:
+          # content appears ~6s in, playback runs ~6-12s, range selection from ~12s).
+          # The app window sits at (48,48) on the 1600x1000 screen and overflows the
+          # right/bottom edges, so stills are cropped to the visible window.
+          ffmpeg -y -ss 8  -i demo.mkv -frames:v 1 -q:v 2 -vf "crop=1548:948:50:50" docs/screenshot-playing-start.png 2>/dev/null
+          ffmpeg -y -ss 10 -i demo.mkv -frames:v 1 -q:v 2 -vf "crop=1548:948:50:50" docs/screenshot-playing.png 2>/dev/null
+          ffmpeg -y -ss 20 -i demo.mkv -frames:v 1 -q:v 2 -vf "crop=1548:948:50:50" docs/screenshot-range.png 2>/dev/null
           # One frame per second for eyeballing the timeline (frame N ~ second N-1).
           ffmpeg -y -i demo.mkv -vf "fps=1,scale=400:-1" -q:v 4 frames/f%02d.png 2>/dev/null
           montage frames/f*.png -tile 5x -geometry +3+3 -background "#666666" docs/contact-sheet.png
-          # Animated GIF of the interesting part (playback start -> range selection).
-          ffmpeg -y -ss 2 -i demo.mkv -t 20 -vf "fps=12,scale=800:-1:flags=lanczos,palettegen" palette.png 2>/dev/null
-          ffmpeg -y -ss 2 -i demo.mkv -t 20 -i palette.png -lavfi "fps=12,scale=800:-1:flags=lanczos[x];[x][1:v]paletteuse" docs/demo.gif 2>/dev/null
+          # Animated GIF of the interesting part (playback sweep -> pause + range).
+          ffmpeg -y -ss 6 -i demo.mkv -t 12 -vf "fps=12,crop=1548:948:50:50,scale=800:-1:flags=lanczos,palettegen" palette.png 2>/dev/null
+          ffmpeg -y -ss 6 -i demo.mkv -t 12 -i palette.png -lavfi "fps=12,crop=1548:948:50:50,scale=800:-1:flags=lanczos[x];[x][1:v]paletteuse" docs/demo.gif 2>/dev/null
           ls -la docs/
           echo "::error::DEMO: media extracted (gif $(stat -c%s docs/demo.gif 2>/dev/null) bytes)"
 
