@@ -26,8 +26,22 @@ kotlin {
     }
 }
 
+val hostOsName = System.getProperty("os.name").lowercase()
+
 dependencies {
-    implementation(project(":core-desktop"))
+    // The library brings the alphaSkia natives of all three OSes; this app image is
+    // built for the OS it is packaged on, so carry only that OS's natives.
+    implementation(project(":core-desktop")) {
+        if (!hostOsName.startsWith("linux")) {
+            exclude(group = "net.alphatab", module = "alphaSkia-linux")
+        }
+        if (!hostOsName.startsWith("win")) {
+            exclude(group = "net.alphatab", module = "alphaSkia-windows")
+        }
+        if (!hostOsName.startsWith("mac")) {
+            exclude(group = "net.alphatab", module = "alphaSkia-macos")
+        }
+    }
     implementation(libs.compose.material3)
     implementation(compose.desktop.currentOs)
 }

@@ -1,0 +1,151 @@
+name: Demo recording
+
+# Runs the sample app (--demo) on a virtual display, records the screen, extracts
+# screenshots and an animated GIF, and commits them into docs/ on the branch it ran on.
+# The media is linked from the README. It runs manually (workflow_dispatch) and
+# automatically on pushes to main that touch the app or this workflow, so the README
+# media stays fresh; the bot commit carries [skip ci] and GITHUB_TOKEN pushes do not
+# retrigger workflows, so there is no loop.
+# NOTE: the arena branch below is temporary while the first recording is tuned; it is
+# removed again before that change merges.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, arena/5414f338-alphatab-desktop]
+    paths:
+      - '.github/workflows/demo.yml'
+      - 'sample-desktop/**'
+      - 'core-desktop/**'
+
+permissions:
+  contents: write
+
+jobs:
+  demo:
+    name: record sample app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DISPLAY: ":99"
+      JAVA_TOOL_OPTIONS: "-Dalphatab.desktop.freeTypeFonts=true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install display and capture tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb ffmpeg imagemagick xdotool x11-utils
+          echo "::error::DEMO: tools installed (ffmpeg $(ffmpeg -version 2>/dev/null | head -1))"
+
+      - name: Start virtual display (1600x1000)
+        run: |
+          Xvfb :99 -screen 0 1600x1000x24 > xvfb.log 2>&1 &
+          sleep 3
+          xdpyinfo >/dev/null 2>&1 && echo "::error::DEMO: Xvfb :99 up" || echo "::error::DEMO: Xvfb failed to start"
+
+      - name: Launch sample app in demo mode
+        run: |
+          setsid ./gradlew :sample-desktop:run --args="--demo" > app.log 2>&1 &
+          echo $! > app.pid
+          echo "::error::DEMO: app launch started (pid $(cat app.pid)), polling for its window"
+          found=""
+          for i in $(seq 1 90); do
+            if ! kill -0 "$(cat app.pid)" 2>/dev/null; then
+              echo "::error::DEMO: app process died during startup; app.log tail:"
+              tail -n 30 app.log | while IFS= read -r line; do echo "::error::APPLOG $line"; done
+              exit 1
+            fi
+            if xdotool search --name "alphaTab Desktop" >/dev/null 2>&1; then
+              found="yes"
+              break
+            fi
+            sleep 3
+          done
+          if [ -n "$found" ]; then
+            echo "::error::DEMO: window appeared after ~$((i * 3))s of polling"
+          else
+            echo "::error::DEMO: window NOT found after polling; app.log tail:"
+            tail -n 25 app.log | while IFS= read -r line; do echo "::error::APPLOG $line"; done
+            exit 1
+          fi
+
+      - name: Record the screen (28s)
+        run: |
+          echo "::error::DEMO: recording started"
+          timeout -s TERM 28 ffmpeg -y -f x11grab -framerate 25 -video_size 1600x1000 -i :99 \
+            -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 20 demo.mkv > ffmpeg-record.log 2>&1 || true
+          ls -la demo.mkv
+          echo "::error::DEMO: recording finished ($(stat -c%s demo.mkv 2>/dev/null) bytes)"
+
+      - name: Stop the app
+        if: always()
+        run: |
+          pkill -f 'alphaTab.desktop.sample.MainKt' || true
+          pkill -f 'gradlew' || true
+          sleep 2
+          echo "::error::DEMO: app.log tail:"
+          tail -n 20 app.log | while IFS= read -r line; do echo "::error::APPLOG $line"; done
+
+      - name: Fail if the demo score did not load
+        run: |
+          if grep -qE "Error AT[0-9]+|There are errors in the parsed alphaTex" app.log; then
+            echo "::error::DEMO: alphaTex load errors in app.log - refusing to commit error-screen media:"
+            grep -E "Error AT[0-9]+" app.log | head -10 | while IFS= read -r line; do echo "::error::TEX $line"; done
+            exit 1
+          fi
+          echo "::error::DEMO: no alphaTex errors in app.log"
+
+      - name: Extract screenshots and GIF
+        run: |
+          mkdir -p docs
+          # Stills at fixed recording timestamps (tuned against the contact sheet:
+          # content appears ~6s in, playback runs ~6-12s, range selection from ~12s).
+          # The app window sits at (48,48) on the 1600x1000 screen and overflows the
+          # right/bottom edges, so stills are cropped to the visible window.
+          ffmpeg -y -ss 8  -i demo.mkv -frames:v 1 -q:v 2 -vf "crop=1548:948:50:50" docs/screenshot-playing-start.png 2>/dev/null
+          ffmpeg -y -ss 10 -i demo.mkv -frames:v 1 -q:v 2 -vf "crop=1548:948:50:50" docs/screenshot-playing.png 2>/dev/null
+          ffmpeg -y -ss 20 -i demo.mkv -frames:v 1 -q:v 2 -vf "crop=1548:948:50:50" docs/screenshot-range.png 2>/dev/null
+          # One frame per second for eyeballing the timeline (frame N ~ second N-1).
+          ffmpeg -y -i demo.mkv -vf "fps=1,scale=400:-1" -q:v 4 frames/f%02d.png 2>/dev/null
+          montage frames/f*.png -tile 5x -geometry +3+3 -background "#666666" docs/contact-sheet.png
+          # Animated GIF of the interesting part (playback sweep -> pause + range).
+          ffmpeg -y -ss 6 -i demo.mkv -t 12 -vf "fps=12,crop=1548:948:50:50,scale=800:-1:flags=lanczos,palettegen" palette.png 2>/dev/null
+          ffmpeg -y -ss 6 -i demo.mkv -t 12 -i palette.png -lavfi "fps=12,crop=1548:948:50:50,scale=800:-1:flags=lanczos[x];[x][1:v]paletteuse" docs/demo.gif 2>/dev/null
+          ls -la docs/
+          echo "::error::DEMO: media extracted (gif $(stat -c%s docs/demo.gif 2>/dev/null) bytes)"
+
+      - name: Commit media to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          if git diff --cached --quiet; then
+            echo "::error::DEMO: no media changes to commit"
+          else
+            git commit -q -m "docs: demo recording frames and GIF from CI [skip ci]"
+            git push origin HEAD:${{ github.ref_name }}
+            echo "::error::DEMO: media committed and pushed"
+          fi
+
+      - name: Upload recording artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-recording
+          path: |
+            demo.mkv
+            docs/
+          if-no-files-found: ignore

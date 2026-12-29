@@ -46,13 +46,15 @@ dependencies {
 
     api(libs.alphatab.core)
     api(libs.alphaskia)
-    // The per-OS alphaSkia initializer classes (AlphaSkiaLinux and friends) are compiled
-    // against here, and the native libraries of every OS ride along at runtime; the
-    // matching one is loaded for the running OS in DesktopEnvironment. Applications that
-    // ship for one OS only can exclude the others.
-    api(libs.alphaskia.linux)
-    api(libs.alphaskia.windows)
-    api(libs.alphaskia.macos)
+    // The per-OS alphaSkia artifacts (initializer class + native libraries for every
+    // architecture of that OS) are an implementation detail: only DesktopEnvironment
+    // touches them, so they are not part of this library's API surface, but they still
+    // ride along as runtime dependencies and the matching one is loaded for the running
+    // OS. Applications shipping for one OS only should exclude the other two artifacts
+    // to keep their installer/app image small (see the README).
+    implementation(libs.alphaskia.linux)
+    implementation(libs.alphaskia.windows)
+    implementation(libs.alphaskia.macos)
     api(libs.kotlinx.coroutines.core)
 
     api(libs.compose.runtime)

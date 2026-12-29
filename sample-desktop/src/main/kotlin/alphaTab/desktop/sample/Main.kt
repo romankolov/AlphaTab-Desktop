@@ -2,8 +2,10 @@ package alphaTab.desktop.sample
 
 import alphaTab.AlphaTabSource
 import alphaTab.LayoutMode
+import alphaTab.TrackSelection
 import alphaTab.compose.AlphaTab
 import alphaTab.compose.rememberAlphaTabComposeState
+import alphaTab.synth.PlaybackRange
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +17,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -27,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import kotlinx.coroutines.delay
 import javax.swing.JFileChooser
 import javax.swing.filechooser.FileNameExtensionFilter
 
@@ -35,22 +40,31 @@ import javax.swing.filechooser.FileNameExtensionFilter
  * MusicXML, alphaTex, Capella, TablEdit), plays them through the synthesizer and lets the
  * user seek by clicking, select a playback range by long-press-dragging, zoom and switch
  * the layout mode. It starts with a built-in alphaTex demo so it shows a score right away.
+ *
+ * `--demo` runs a scripted showcase (used by the CI demo recording): the built-in demo
+ * score starts playing as soon as the player is ready, and after a few bars it pauses
+ * and highlights a playback range, so a screen recording shows render, playback cursor
+ * and range selection without any interaction.
  */
-fun main() = application {
-    val windowState = rememberWindowState(width = 1280.dp, height = 800.dp)
+fun main(args: Array<String>) = application {
+    val demo = args.contains("--demo")
+    val windowState = rememberWindowState(
+        width = if (demo) 1600.dp else 1280.dp,
+        height = if (demo) 1000.dp else 800.dp
+    )
     Window(
         onCloseRequest = ::exitApplication,
         title = "alphaTab Desktop (Compose) - sample",
         state = windowState
     ) {
         MaterialTheme {
-            Sample()
+            Sample(demo)
         }
     }
 }
 
-@androidx.compose.runtime.Composable
-private fun Sample() {
+@Composable
+private fun Sample(demo: Boolean) {
     val state = rememberAlphaTabComposeState()
     var source by remember { mutableStateOf<AlphaTabSource?>(AlphaTabSource.tex(DEMO_TEX)) }
     var scale by remember { mutableDoubleStateOf(1.0) }
@@ -61,6 +75,28 @@ private fun Sample() {
     val playerState by state.playerState.collectAsState()
     val isReady by state.isReadyForPlayback.collectAsState()
     val error by state.error.collectAsState()
+
+    // Demo script: start playback once the player is ready, then pause after a few bars
+    // and highlight bars 3-4 as the playback range (960 ticks per quarter, 4/4 here).
+    var demoStarted by remember { mutableStateOf(false) }
+    LaunchedEffect(isReady) {
+        if (demo && isReady && !demoStarted) {
+            demoStarted = true
+            while (!state.api.play()) {
+                delay(200)
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        if (demo) {
+            delay(12_000)
+            state.pause()
+            state.api.playbackRange = PlaybackRange().apply {
+                startTick = 7680.0
+                endTick = 15360.0
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -146,15 +182,47 @@ private fun Sample() {
             state = state,
             modifier = Modifier.fillMaxSize(),
             source = source,
+            trackSelection = TrackSelection.all,
             contentPadding = PaddingValues(16.dp)
         )
     }
 }
 
+// A small three-track rock groove (electric guitar, bass, drums) in alphaTex: quoted
+// metadata values, three `\track` sections, a 4-string bass tuning and a percussion
+// track by articulation numbers (36 kick, 38 snare, 42/46 hi-hats, 49 crash; bare
+// numbers under a :8 default duration, since `36.8` would read as fret 36, string 8).
 private val DEMO_TEX = """
-    \title AlphaTab Desktop Demo
-    \artist Unofficial Compose Desktop port
-    \tempo 112
+    \title "Midnight Drive"
+    \artist "The Compose Cats"
+    \tempo 132
     .
-    0.6.4 2.5.4 4.4.4 5.3.4 | 7.2.4 5.3.4 3.4.4 2.5.4
+    \track "Electric Guitar"
+    (0.6 2.5).8 (0.6 2.5).8 0.6.8 2.6.8 0.6.8 0.6.8 3.6.8 2.6.8 |
+    (0.6 2.5).8 (0.6 2.5).8 0.6.8 2.6.8 5.5.8 3.5.8 2.5.8 0.6.8 |
+    (3.5 5.4).8 (3.5 5.4).8 3.5.8 5.5.8 3.5.8 3.5.8 5.5.8 7.5.8 |
+    (5.4 7.3).8 (5.4 7.3).8 5.4.8 7.4.8 5.4.8 5.4.8 7.4.8 9.4.8 |
+    (0.6 2.5).8 (0.6 2.5).8 0.6.8 2.6.8 0.6.8 0.6.8 3.6.8 2.6.8 |
+    (0.6 2.5).8 (0.6 2.5).8 0.6.8 2.6.8 5.5.8 3.5.8 2.5.8 0.6.8 |
+    (3.6 5.5).8 (3.6 5.5).8 3.6.8 5.6.8 3.6.8 3.6.8 5.6.8 7.6.8 |
+    (5.6 7.5).8 (5.6 7.5).8 5.6.8 7.6.8 8.6.8 7.6.8 5.6.4
+    \track "Bass Guitar"
+    \staff{score tabs} \tuning G2 D2 A1 E1 \clef F4
+    0.4.8 0.4.8 0.4.8 2.4.8 0.4.8 0.4.8 3.4.8 2.4.8 |
+    0.4.8 0.4.8 0.4.8 2.4.8 0.4.8 0.4.8 5.4.8 3.4.8 |
+    3.3.8 3.3.8 3.3.8 5.3.8 3.3.8 3.3.8 7.3.8 5.3.8 |
+    5.3.8 5.3.8 5.3.8 7.3.8 5.3.8 5.3.8 9.3.8 7.3.8 |
+    0.4.8 0.4.8 0.4.8 2.4.8 0.4.8 0.4.8 3.4.8 2.4.8 |
+    0.4.8 0.4.8 0.4.8 2.4.8 0.4.8 0.4.8 5.4.8 3.4.8 |
+    3.4.8 3.4.8 3.4.8 5.4.8 3.4.8 3.4.8 7.4.8 5.4.8 |
+    5.4.8 5.4.8 5.4.8 7.4.8 8.4.8 7.4.8 5.4.4
+    \track "Drums" \instrument "percussion" :8
+    (49 42) 42 (36 42) 42 (38 42) 42 (36 42) 42 |
+    (36 42) 42 (38 42) 42 (36 42) 38 (36 38) 42 |
+    (36 42) 42 (38 42) 42 (36 42) 42 (38 42) 38 |
+    (36 42) 42 (38 42) 42 (36 42) 42 (38 42) 46 |
+    (49 42) 42 (36 42) 42 (38 42) 42 (36 42) 42 |
+    (36 42) 42 (38 42) 42 (36 42) 38 (36 38) 42 |
+    (36 42) 42 (38 42) 42 (36 42) 42 (38 42) 38 |
+    (36 42) 42 (38 42) 42 (36 42) 42 38 38
 """.trimIndent()
