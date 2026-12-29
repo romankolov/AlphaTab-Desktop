@@ -39,6 +39,8 @@ class AlphaTabEngineSmokeTest {
         assertEqualsTitle(score.title)
 
         val renderer: IScoreRenderer = ScoreRenderer(settings)
+        // a renderer of width 0 skips rendering entirely (hidden element)
+        renderer.width = 800.0
         try {
             val pngs = Collections.synchronizedList(mutableListOf<ByteArray>())
             val failure = AtomicReference<Throwable?>(null)
