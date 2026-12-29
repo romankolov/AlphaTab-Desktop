@@ -17,11 +17,11 @@ alphaskia-windows = { group = "net.alphatab", name = "alphaSkia-windows", versio
 alphaskia-macos = { group = "net.alphatab", name = "alphaSkia-macos", version.ref = "alphaskia" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 
-compose-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime" }
-compose-ui = { group = "org.jetbrains.compose.ui", name = "ui" }
-compose-ui-graphics = { group = "org.jetbrains.compose.ui", name = "ui-graphics" }
-compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation" }
-compose-material3 = { group = "org.jetbrains.compose.material3", name = "material3" }
+compose-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime", version.ref = "compose" }
+compose-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "compose" }
+compose-ui-graphics = { group = "org.jetbrains.compose.ui", name = "ui-graphics", version.ref = "compose" }
+compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "compose" }
+compose-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "compose" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
