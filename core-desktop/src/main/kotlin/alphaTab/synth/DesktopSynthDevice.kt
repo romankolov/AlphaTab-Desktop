@@ -184,7 +184,7 @@ public class DesktopSynthDevice(
                 quanta = 0
                 continue
             }
-            sink.outputLatencyFrames = pendingFrames(line, framesRead)
+            _sink.outputLatencyFrames = pendingFrames(line, framesRead)
         }
     }
 

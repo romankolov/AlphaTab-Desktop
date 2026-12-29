@@ -6,11 +6,14 @@ import alphaTab.platform.hosted.IRenderImageAdapter
 import alphaTab.platform.skia.AlphaSkiaImage
 import alphaTab.rendering.RenderFinishedEventArgs
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageConfig
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
-import java.nio.ByteBuffer
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorSpace
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.ImageInfo
 
 /**
  * A rendered partial as the desktop host draws it: the Compose [ImageBitmap] of the partial

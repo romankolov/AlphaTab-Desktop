@@ -324,7 +324,7 @@ internal class DesktopBackingTrackSynthOutput(
         val line = _line
         if (line != null) {
             try {
-                val bufferedBytes = (line.bufferSize - line.available).coerceAtLeast(0)
+                val bufferedBytes = (line.bufferSize - line.available()).coerceAtLeast(0)
                 frames -= (bufferedBytes / maxOf(1, _format.frameSize)).toLong()
             } catch (_: Exception) {
             }
