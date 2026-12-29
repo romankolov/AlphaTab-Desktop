@@ -85,8 +85,22 @@ dependencies {
 ```
 
 The library brings the alphaSkia native libraries for all three operating systems along;
-`DesktopEnvironment` loads the one matching the running OS. If you ship for one OS only, you
-can exclude the other `alphaSkia-*` artifacts.
+`DesktopEnvironment` loads the one matching the running OS and architecture. That convenience
+costs disk space: each OS artifact (`net.alphatab:alphaSkia-linux`, `-windows`, `-macos`)
+bundles the JNI library for every architecture of that OS (Linux/Windows: x64, x86, arm64;
+macOS: x64, arm64) — about 21 MB of jars in total (the base `alphaSkia` Java API artifact is
+only 15 KB), roughly 7 MB per native binary, of which an app shipping for one OS and
+architecture needs exactly one. If you ship for one OS only, exclude the other two artifacts
+(the sample app does this for the OS it is packaged on):
+
+```kotlin
+dependencies {
+    implementation("io.github.romankolov:alphatab-compose-desktop:0.1.0") {
+        exclude(group = "net.alphatab", module = "alphaSkia-windows")
+        exclude(group = "net.alphatab", module = "alphaSkia-macos")
+    }
+}
+```
 
 Public API mirrors the Android control (`alphaTab-compose`):
 
