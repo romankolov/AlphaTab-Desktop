@@ -82,7 +82,7 @@ private fun Sample(demo: Boolean) {
     LaunchedEffect(isReady) {
         if (demo && isReady && !demoStarted) {
             demoStarted = true
-            while (!state.play()) {
+            while (!state.api.play()) {
                 delay(200)
             }
         }
