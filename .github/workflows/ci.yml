@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Probe pinned artifacts on Maven Central
+        shell: bash
+        run: |
+          for p in \
+            "org/jetbrains/compose/ui/ui-desktop" \
+            "org/jetbrains/compose/foundation/foundation-desktop" \
+            "org/jetbrains/compose/material3/material3-desktop" \
+            "net/alphatab/alphaTab-core" \
+            "net/alphatab/alphaSkia" \
+            "net/alphatab/alphaSkia-linux" \
+            "net/alphatab/alphaSkia-windows" \
+            "net/alphatab/alphaSkia-macos"; do
+            echo "== $p"
+            curl -s "https://repo.maven.apache.org/maven2/$p/maven-metadata.xml" \
+              | grep -E '<latest>|<release>' || echo "  (not found)"
+          done
+
+      # The log excerpt also goes out as ::error:: annotations, which stay readable
+      # through the API even where raw step logs cannot be downloaded.
+      - name: Compile library, tests and sample
+        shell: bash
+        run: |
+          set +e
+          ./gradlew :core-desktop:compileKotlin :core-desktop:compileTestKotlin :sample-desktop:compileKotlin --stacktrace > gradle-compile.log 2>&1
+          code=$?
+          tail -n 200 gradle-compile.log
+          if [ $code -ne 0 ]; then
+            echo "::error::COMPILE FAILURE excerpt:"
+            { grep -E 'What went wrong|Could not|status code|429|404|timed out|Connect|FAILED|Caused by:|^e: ' gradle-compile.log | head -60;
+              echo '--- log tail ---';
+              tail -n 60 gradle-compile.log; } | while IFS= read -r line; do echo "::error::$line"; done
+            exit $code
+          fi
+
+      - name: Test (headless engine render, API playback, scroller, render images)
+        shell: bash
+        run: |
+          set +e
+          ./gradlew test --stacktrace > gradle-test.log 2>&1
+          code=$?
+          tail -n 200 gradle-test.log
+          if [ $code -ne 0 ]; then
+            echo "::error::TEST FAILURE excerpt:"
+            for f in $(find . -path '*/test-results/test/*.xml' 2>/dev/null | sort); do
+              echo "::error::TESTREPORT $f"
+              sed -nE 's/.*<failure[^>]*message="([^"]*)".*/FAILMSG: \1/p; s/.*<error[^>]*message="([^"]*)".*/ERRMSG: \1/p; /<failure/,/<\/failure>/p; /<error/,/<\/error>/p' "$f" | head -45 | while IFS= read -r line; do echo "::error::$line"; done
+            done
+            { echo '--- patterns ---';
+              grep -E 'What went wrong|AssertionError|Caused by:' gradle-test.log | head -25;
+              echo '--- log tail ---';
+              tail -n 40 gradle-test.log; } | while IFS= read -r line; do echo "::error::$line"; done
+            exit $code
+          fi
+
+      - name: Package the sample app (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: ./gradlew :sample-desktop:createDistributable --stacktrace
+
+      - name: Upload sample app artifact (Linux)
+        if: runner.os == 'Linux' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alphatab-desktop-sample-linux
+          path: sample-desktop/build/compose/binaries/main/app
+          if-no-files-found: ignore
